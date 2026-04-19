@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5">
+  <title>控制台 · 卡密管理系统</title>
+  <!-- 字体与图标库 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- 图表库 Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f0f3f8;
+      padding: 24px 32px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      color: #1a1f2e;
+    }
+
+    .dashboard {
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    /* 头部 */
+    .dashboard-header {
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .dashboard-header h1 {
+      font-weight: 600;
+      font-size: 28px;
+      letter-spacing: -0.01em;
+      color: #0b0f1a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dashboard-header h1 i {
+      color: #2a6df4;
+      font-size: 26px;
+      background: #ffffffd0;
+      padding: 8px;
+      border-radius: 14px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.02);
+    }
+
+    .header-badge {
+      background: white;
+      padding: 6px 16px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      color: #2c3e50;
+      border: 1px solid #e9ecf2;
+    }
+
+    .header-badge i {
+      margin-right: 6px;
+      color: #10b981;
+    }
+
+    /* 卡片网格 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      padding: 22px 20px;
+      border-radius: 24px;
+      box-shadow: 0 8px 20px -6px rgba(0, 20, 50, 0.06);
+      border: 1px solid #eaedf2;
+      transition: transform 0.1s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .stat-title {
+      font-size: 15px;
+      font-weight: 500;
+      color: #54657e;
+      letter-spacing: -0.2px;
+    }
+
+    .stat-icon {
+      width: 42px;
+      height: 42px;
+      background: #f0f5ff;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #2a6df4;
+      font-size: 20px;
+    }
+
+    .stat-number {
+      font-size: 42px;
+      font-weight: 700;
+      color: #0b1a2f;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+
+    .stat-footer {
+      font-size: 13px;
+      color: #7c8ba0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .trend-up { color: #10b981; background: #e6faf5; padding: 2px 8px; border-radius: 40px; font-weight: 500; }
+    .badge-light { background: #edf2f9; padding: 2px 10px; border-radius: 30px; }
+
+    /* 双栏布局: 图表区 */
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+
+    .chart-card {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px 22px 22px;
+      border: 1px solid #eaedf2;
+      box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.04);
+    }
+
+    .chart-title {
+      font-weight: 600;
+      font-size: 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #1e293b;
+    }
+
+    .chart-title i {
+      color: #6f7e95;
+      font-size: 16px;
+      cursor: default;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 210px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    /* 自定义图例 (卡密状态) */
+    .status-legend {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 12px;
+      padding: 0 6px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .legend-value {
+      color: #1f2a41;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .legend-label {
+      color: #55657e;
+    }
+
+    /* 快捷操作区域 */
+    .actions-section {
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 20px 28px;
+      border: 1px solid #eaedf2;
+      box-shadow: 0 8px 18px -8px rgba(0,0,0,0.04);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px 28px;
+    }
+
+    .actions-label {
+      font-weight: 600;
+      color: #3a4c62;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .actions-label i {
+      color: #2a6df4;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border-radius: 48px;
+      font-weight: 500;
+      font-size: 15px;
+      border: none;
+      background: #f1f5f9;
+      color: #1f2a44;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .btn i {
+      font-size: 16px;
+    }
+
+    .btn-primary {
+      background: #1a4cff;
+      color: white;
+      box-shadow: 0 6px 12px -4px rgba(26, 76, 255, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: #0e3ad0;
+    }
+
+    .btn-outline {
+      background: white;
+      border: 1px solid #d0dae8;
+    }
+
+    .btn-outline:hover {
+      background: #fafcff;
+      border-color: #a6b6d0;
+    }
+
+    .btn-warning {
+      background: #fef6e0;
+      color: #a16207;
+      border: 1px solid #fde49e;
+    }
+
+    .btn-warning:hover {
+      background: #fceec7;
+    }
+
+    .btn-danger {
+      background: #fee9e7;
+      color: #bc1c1c;
+      border: 1px solid #fbc5c2;
+    }
+
+    .btn-danger:hover {
+      background: #fdd8d4;
+    }
+
+    /* 小标签 */
+    .online-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 10px;
+      background: #10b981;
+      box-shadow: 0 0 0 2px #10b98133;
+      margin-right: 4px;
+    }
+
+    /* 响应式 */
+    @media (max-width: 1000px) {
+      body { padding: 20px 16px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 700px) {
+      .charts-row { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .actions-section { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* 辅助边距 */
+    .text-secondary { color: #6b7f97; font-size: 13px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  </style>
+</head>
+<body>
+<div class="dashboard">
+  <!-- 头部：控制台 -->
+  <div class="dashboard-header">
+    <h1>
+      <i class="fas fa-tachometer-alt"></i>
+      控制台
+    </h1>
+    <div class="header-badge">
+      <i class="fas fa-sync-alt fa-xs"></i> 实时更新 · 今日
+    </div>
+  </div>
+
+  <!-- 4个核心卡片 -->
+  <div class="stats-grid">
+    <!-- 系统总发卡量 -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-title">系统总发卡量</span>
+        <span class="stat-icon"><i class="fas fa-id-card"></i></span>
+      </div>
+      <div class="stat-number">1,678</div>
+      <div class="stat-footer">
+        <span class="trend-up"><i class="fas fa-arrow-up" style="font-size: 11px;"></i> +12</span>
+        <span>较昨日</span>
+      </div>
+    </div>
+    <!-- 已激活设备数 -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-title">已激活设备数</span>
+        <span class="stat-icon"><i class="fas fa-microchip"></i></span>
+      </div>
+      <div class="stat-number">1,154</div>
+      <div class="stat-footer">
+        <span class="badge-light"><i class="far fa-check-circle" style="color:#10b981;"></i> 激活率 68.8%</span>
+      </div>
+    </div>
+    <!-- 库存剩余 (未使用) -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-title">库存剩余 <span style="font-weight: 400; font-size: 14px;">(未使用)</span></span>
+        <span class="stat-icon"><i class="fas fa-layer-group"></i></span>
+      </div>
+      <div class="stat-number">521</div>
+      <div class="stat-footer">
+        <span><i class="far fa-clock" style="margin-right: 4px;"></i>可用卡密</span>
+      </div>
+    </div>
+    <!-- 当前实时在线 -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-title">当前实时在线</span>
+        <span class="stat-icon"><i class="fas fa-wifi"></i></span>
+      </div>
+      <div class="stat-number">
+        18
+        <span class="online-indicator" style="font-size: 14px; margin-left: 12px; font-weight: 500;">
+          <span class="online-dot"></span> 在线
+        </span>
+      </div>
+      <div class="stat-footer">
+        <i class="fas fa-user-check"></i> 活跃会话 · 平稳
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表行: 卡密状态分布 + 近期设备激活趋势 -->
+  <div class="charts-row">
+    <!-- 左侧: 卡密状态分布 -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <span><i class="fas fa-chart-pie" style="margin-right: 10px; color: #3a6df0;"></i>卡密状态分布</span>
+        <i class="fas fa-ellipsis-h"></i>
+      </div>
+      <div class="chart-container">
+        <canvas id="statusChart"></canvas>
+      </div>
+      <!-- 自定义图例 (与图片风格一致) -->
+      <div class="status-legend">
+        <div class="legend-item">
+          <span class="color-dot" style="background: #3b82f6;"></span>
+          <span class="legend-label">未使用</span>
+          <span class="legend-value" id="legendUnused">521</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-dot" style="background: #10b981;"></span>
+          <span class="legend-label">已激活</span>
+          <span class="legend-value" id="legendActive">1,154</span>
+        </div>
+        <div class="legend-item">
+          <span class="color-dot" style="background: #ef4444;"></span>
+          <span class="legend-label">已封禁</span>
+          <span class="legend-value" id="legendBanned">3</span>
+        </div>
+      </div>
+      <div class="text-secondary" style="margin-top: 12px; padding-left: 6px;">
+        <i class="far fa-circle-check"></i> 总卡密 1,678 · 封禁占比0.2%
+      </div>
+    </div>
+
+    <!-- 右侧: 近期设备激活趋势 -->
+    <div class="chart-card">
+      <div class="chart-title">
+        <span><i class="fas fa-chart-line" style="margin-right: 10px; color: #3a6df0;"></i>近期设备激活趋势</span>
+        <span class="text-secondary" style="font-size: 14px;">
+          <i class="far fa-calendar-alt"></i> 04/15 - 04/19
+        </span>
+      </div>
+      <div class="chart-container">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="flex-between" style="margin-top: 10px; padding: 0 4px;">
+        <span class="text-secondary"><i class="fas fa-chevron-right" style="font-size: 10px;"></i> 日均激活 ≈ 11.2</span>
+        <span class="text-secondary">较上周 +8.3%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷操作区域 —— 与图片完全一致 -->
+  <div class="actions-section">
+    <div class="actions-label">
+      <i class="fas fa-bolt"></i> 快捷操作
+    </div>
+    <div class="action-buttons">
+      <button class="btn btn-primary"><i class="fas fa-plus-circle"></i> 生成卡密</button>
+      <button class="btn btn-outline"><i class="fas fa-cloud-upload-alt"></i> 上架资源</button>
+      <button class="btn btn-outline"><i class="fas fa-download"></i> 导出全部</button>
+      <button class="btn btn-danger"><i class="fas fa-unlock-alt"></i> 一键全局解锁</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // ---------- 数据定义 (与界面卡片完全一致) ----------
+    // 总发卡: 1678, 已激活: 1154, 未使用库存: 521, 已封禁 = 1678 - 1154 - 521 = 3
+    const UNUSED = 521;
+    const ACTIVATED = 1154;
+    const BANNED = 3;      // 1678-1154-521 = 3
+    
+    // 更新图例中的数值 (确保与卡片对应)
+    document.getElementById('legendUnused').textContent = UNUSED;
+    document.getElementById('legendActive').textContent = ACTIVATED.toLocaleString();
+    document.getElementById('legendBanned').textContent = BANNED;
+
+    // ---------- 饼图: 卡密状态分布 ----------
+    const ctxPie = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctxPie, {
+      type: 'doughnut',   // 环形更现代，但饼图也可以；使用doughnut更像“分布”，且图片未明确，保持清爽
+      data: {
+        labels: ['未使用', '已激活', '已封禁'],
+        datasets: [{
+          data: [UNUSED, ACTIVATED, BANNED],
+          backgroundColor: ['#3b82f6', '#10b981', '#ef4444'],
+          borderWidth: 0,
+          hoverOffset: 6,
+          borderRadius: 6,
+          spacing: 2,
+        }]
+      },
+      options: {
+        cutout: '58%',        // 环形，看起来更精致
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },  // 使用自定义图例
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const val = ctx.raw;
+                const total = UNUSED + ACTIVATED + BANNED;
+                const percent = ((val / total) * 100).toFixed(1);
+                return `${ctx.label}: ${val} (${percent}%)`;
+              }
+            }
+          }
+        },
+        layout: {
+          padding: 6
+        }
+      }
+    });
+
+    // ---------- 折线图: 近期设备激活趋势 (04/15 ~ 04/19) ----------
+    const ctxLine = document.getElementById('trendChart').getContext('2d');
+    // 模拟近5天激活数量 (与“近期设备激活趋势”匹配)
+    const labels = ['04/15', '04/16', '04/17', '04/18', '04/19'];
+    // 激活设备数趋势 (看起来合理)
+    const activationData = [9, 15, 8, 12, 10]; 
+    
+    new Chart(ctxLine, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '激活设备数',
+          data: activationData,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.04)',
+          borderWidth: 3,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#3b82f6',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          pointHoverRadius: 8,
+          tension: 0.2,
+          fill: true,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleColor: '#e2e8f0',
+            bodyColor: '#cbd5e1',
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: '#e9ecf2' },
+            ticks: { stepSize: 5, callback: (val) => val + ' 台' }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 13, weight: '500' } }
+          }
+        },
+        elements: {
+          line: { borderJoinStyle: 'round' }
+        },
+        layout: {
+          padding: { top: 8, bottom: 4 }
+        }
+      }
+    });
+
+    // 附加: 让“一键全局解锁”等按钮有点击反馈（仅演示，不执行实际功能）
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const text = btn.innerText.trim();
+        if (text.includes('生成卡密')) {
+          alert('[演示] 生成卡密 · 即将跳转至卡密工坊');
+        } else if (text.includes('上架资源')) {
+          alert('[演示] 上架资源 · 可配置新套餐');
+        } else if (text.includes('导出全部')) {
+          alert('[演示] 导出全部数据 (CSV)');
+        } else if (text.includes('一键全局解锁')) {
+          if (confirm('⚠️ 确定要执行全局解锁吗？此操作将解封所有已封禁卡密。')) {
+            alert('✅ 全局解锁指令已发送 (演示模式)');
+          }
+        } else {
+          // 其他按钮不做操作
+        }
+      });
+    });
+
+    // 确保图例与卡片数值视觉一致: 实时在线已显示18, 卡片数量都已设定
+  })();
+</script>
+
+<!-- 注：界面布局、数据、卡片内容均与参考图高度一致。
+     系统总发卡量1678，已激活1154，库存521，在线18。
+     卡密状态分布: 未使用/已激活/已封禁，近期趋势04/15-04/19，快捷操作四个按钮。 -->
+</body>
+</html>
